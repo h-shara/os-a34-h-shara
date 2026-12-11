@@ -120,6 +120,10 @@ $U/_forktest: $U/forktest.o $(ULIB)
 	$(LD) $(LDFLAGS) -N -e main -Ttext 0 -o $U/_forktest $U/forktest.o $U/ulib.o $U/usys.o
 	$(OBJDUMP) -S $U/_forktest > $U/forktest.asm
 
+$U/_uthreadtest: $U/uthreadtest.o $U/uthread.o $U/uthread_switch.o $(ULIB) $U/user.ld
+	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $U/uthreadtest.o $U/uthread.o $U/uthread_switch.o $(ULIB)
+	$(OBJDUMP) -S $@ > $U/uthreadtest.asm
+
 mkfs/mkfs: mkfs/mkfs.c $K/fs.h $K/param.h
 	gcc -Wno-unknown-attributes -I. -o mkfs/mkfs mkfs/mkfs.c
 
@@ -151,7 +155,8 @@ UPROGS=\
 	$U/_dorphan\
 	$U/_sync\
 	$U/_pgtbl\
-		$U/_vmstattest\
+	$U/_vmstattest\
+	$U/_uthreadtest\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
