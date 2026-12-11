@@ -538,3 +538,19 @@ vmprint(pagetable_t pt)
   vmprintwalk(pt, 2, 0);
 }
 
+uint64
+countptpages(pagetable_t pt)
+{
+  uint64 count = 1;
+
+  for(int i = 0; i < 512; i++){
+    pte_t pte = pt[i];
+
+    if((pte & PTE_V) &&
+       (pte & (PTE_R | PTE_W | PTE_X)) == 0){
+      count += countptpages((pagetable_t)PTE2PA(pte));
+    }
+  }
+
+  return count;
+}
