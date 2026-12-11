@@ -489,3 +489,52 @@ ismapped(pagetable_t pagetable, uint64 va)
   }
   return 0;
 }
+static void
+vmprintwalk(pagetable_t pt, int level, uint64 base)
+{
+  for(int i = 0; i < 512; i++){
+    pte_t pte = pt[i];
+
+    if((pte & PTE_V) == 0)
+      continue;
+
+    uint64 va = base + ((uint64)i << (12 + 9 * level));
+
+    if(va >= MAXVA - 2 * PGSIZE)
+      continue;
+
+    uint64 pa = PTE2PA(pte);
+
+    char *indent;
+
+    if(level == 2)
+      indent = "| ";
+    else if(level == 1)
+      indent = "| | ";
+    else
+      indent = "| | | ";
+
+    if(pte & (PTE_R | PTE_W | PTE_X)){
+      printk("%s%d va=%p pte=%p pa=%p %c%c%c%c\n",
+             indent, i, (void *)va, (void *)pte, (void *)pa,
+             (pte & PTE_R) ? 'R' : '-',
+             (pte & PTE_W) ? 'W' : '-',
+             (pte & PTE_X) ? 'X' : '-',
+             (pte & PTE_U) ? 'U' : '-');
+    } else {
+      printk("%s%d va=%p pte=%p pa=%p\n",
+             indent, i, (void *)va, (void *)pte, (void *)pa);
+
+      if(level > 0)
+        vmprintwalk((pagetable_t)pa, level - 1, va);
+    }
+  }
+}
+
+void
+vmprint(pagetable_t pt)
+{
+  printk("root %p\n", (void *)pt);
+  vmprintwalk(pt, 2, 0);
+}
+
